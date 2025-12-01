@@ -1,0 +1,289 @@
+MainActivity.kt
+
+package com.example.tappygame
+
+import android.animation.ObjectAnimator
+import android.annotation.SuppressLint
+import android.media.MediaPlayer
+import android.os.Bundle
+import android.os.CountDownTimer
+import android.view.View
+import android.widget.Button
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import kotlin.random.Random
+
+class MainActivity : AppCompatActivity() {
+    private var score = 0
+    private var gameStarted = false
+    private var selectedTime: Long = 10000 // default 10s
+    private lateinit var timer: CountDownTimer
+    private lateinit var mediaPlayer: MediaPlayer
+    private var highScore10 = 0
+    private var highScore15 = 0
+    private var highScore20 = 0
+
+    @SuppressLint("SetTextI18n")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        val scoreText: TextView = findViewById(R.id.scoreText)
+        val timerText: TextView = findViewById(R.id.timerText)
+        val tapButton: Button = findViewById(R.id.tapButton)
+        val restartButton: Button = findViewById(R.id.restartButton)
+
+        val btn10s: Button = findViewById(R.id.btn10s)
+        val btn15s: Button = findViewById(R.id.btn15s)
+        val btn20s: Button = findViewById(R.id.btn20s)
+
+        val highScore10Text: TextView = findViewById(R.id.highScore10Text)
+        val highScore15Text: TextView = findViewById(R.id.highScore15Text)
+        val highScore20Text: TextView = findViewById(R.id.highScore20Text)
+
+        val prefs = getPreferences(MODE_PRIVATE)
+        highScore10 = prefs.getInt("HIGH_SCORE_10", 0)
+        highScore15 = prefs.getInt("HIGH_SCORE_15", 0)
+        highScore20 = prefs.getInt("HIGH_SCORE_20", 0)
+
+        highScore10Text.text = "High Score 10s: $highScore10"
+        highScore15Text.text = "High Score 15s: $highScore15"
+        highScore20Text.text = "High Score 20s: $highScore20"
+
+        mediaPlayer = MediaPlayer.create(this, R.raw.tap)
+
+
+        btn10s.setOnClickListener {
+            selectedTime = 10000
+            timerText.text = "Time: 10"
+        }
+        btn15s.setOnClickListener {
+            selectedTime = 15000
+            timerText.text = "Time: 15"
+        }
+        btn20s.setOnClickListener {
+            selectedTime = 20000
+            timerText.text = "Time: 20"
+        }
+
+        tapButton.setOnClickListener {
+            if (!gameStarted) {
+                startGame(timerText, tapButton, restartButton, highScore10Text, highScore15Text, highScore20Text)
+                gameStarted = true
+            }
+
+            mediaPlayer.start()
+
+            score++
+            scoreText.text = "Score: $score"
+
+
+            val shake = ObjectAnimator.ofFloat(tapButton, "rotation", -15f, 15f, -10f, 10f, 0f)
+            shake.duration = 300
+            shake.start()
+
+            moveButtonRandomly(tapButton)
+        }
+
+        restartButton.setOnClickListener {
+            score = 0
+            scoreText.text = "Score: 0"
+            timerText.text = "Time: ${selectedTime/1000}"
+            restartButton.visibility = Button.GONE
+            tapButton.isEnabled = true
+            gameStarted = false
+        }
+    }
+
+    private fun startGame(
+        timerText: TextView,
+        tapButton: Button,
+        restartButton: Button,
+        highScore10Text: TextView,
+        highScore15Text: TextView,
+        highScore20Text: TextView
+    ) {
+        timer = object : CountDownTimer(selectedTime, 1000) {
+            @SuppressLint("SetTextI18n")
+            override fun onTick(ms: Long) {
+                timerText.text = "Time: ${ms / 1000}"
+            }
+
+            @SuppressLint("SetTextI18n")
+            override fun onFinish() {
+                timerText.text = "Time: 0"
+                tapButton.isEnabled = false
+                restartButton.visibility = Button.VISIBLE
+
+                // Check and update high score for selected time
+                val prefs = getPreferences(MODE_PRIVATE)
+                val editor = prefs.edit()
+                when (selectedTime) {
+                    10000L -> if (score > highScore10) {
+                        highScore10 = score
+                        editor.putInt("HIGH_SCORE_10", highScore10)
+                        editor.apply()
+                        highScore10Text.text = "High Score 10s: $highScore10"
+                    }
+                    15000L -> if (score > highScore15) {
+                        highScore15 = score
+                        editor.putInt("HIGH_SCORE_15", highScore15)
+                        editor.apply()
+                        highScore15Text.text = "High Score 15s: $highScore15"
+                    }
+                    20000L -> if (score > highScore20) {
+                        highScore20 = score
+                        editor.putInt("HIGH_SCORE_20", highScore20)
+                        editor.apply()
+                        highScore20Text.text = "High Score 20s: $highScore20"
+                    }
+                }
+            }
+        }.start()
+    }
+    private fun moveButtonRandomly(button: Button) {
+        val parent = button.parent as View
+        val maxX = parent.width - button.width
+        val maxY = parent.height - button.height
+
+        val randomX = Random.nextInt(0, if (maxX > 0) maxX else 1)
+        val randomY = Random.nextInt(200, if (maxY > 200) maxY else 1)
+
+        button.x = randomX.toFloat()
+        button.y = randomY.toFloat()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        mediaPlayer.release()
+    }
+}
+
+
+this is main_activity.xml
+
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFEE93"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/timerText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Time: 10"
+        android:textSize="30sp"
+        android:textColor="#D72631"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="70sp"
+        android:textStyle="bold"/>
+
+    <TextView
+        android:id="@+id/highScore10Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="High Score 10s: 0"
+        android:textSize="18sp"
+        android:textColor="#3F88C5"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="220dp"
+        android:textStyle="bold"/>
+
+    <TextView
+        android:id="@+id/highScore15Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="High Score 15s: 0"
+        android:textSize="18sp"
+        android:textColor="#3F88C5"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="250dp"
+        android:textStyle="bold"/>
+
+    <TextView
+        android:id="@+id/highScore20Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="High Score 20s: 0"
+        android:textSize="18sp"
+        android:textColor="#3F88C5"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="280dp"
+        android:textStyle="bold"/>
+
+    <TextView
+        android:id="@+id/scoreText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Score: 0"
+        android:textSize="30sp"
+        android:textColor="#1B998B"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="120dp"
+        android:textStyle="bold"/>
+
+    <TextView
+        android:id="@+id/highScoreText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="High Score: 0"
+        android:textSize="20sp"
+        android:textColor="#3F88C5"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="180dp"
+        android:textStyle="bold"/>
+
+    <LinearLayout
+        android:id="@+id/timerSelectionLayout"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="20dp"
+        android:weightSum="3">
+
+        <Button
+            android:id="@+id/btn10s"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="10s" />
+
+        <Button
+            android:id="@+id/btn15s"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="15s"/>
+
+        <Button
+            android:id="@+id/btn20s"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="20s"/>
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/tapButton"
+        android:layout_width="150dp"
+        android:layout_height="150dp"
+        android:text="TAP"
+        android:textSize="25sp"
+        android:layout_centerInParent="true"
+        android:backgroundTint="#FF6B6B"
+        android:textColor="#FFFFFF"/>
+
+    <Button
+        android:id="@+id/restartButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Restart"
+        android:textSize="20sp"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="500dp"
+        android:visibility="gone"/>
+
+</RelativeLayout>
